@@ -1,0 +1,5 @@
+# Denegar todo acceso directo a los archivos
+Deny from all
+
+# Prevenir listado de directorios
+Options -Indexes
