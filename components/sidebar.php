@@ -1,8 +1,6 @@
 <div class="sidebar-wrapper" data-simplebar="true">
 			<div class="sidebar-header">
-				<div>
-					<img src="assets/images/logo-icon.png" class="logo-icon" alt="logo icon">
-				</div>
+				
 				<div>
 					<h4 class="logo-text">Forms MNG</h4>
 				</div>
@@ -28,7 +26,7 @@
 					<ul>
 						<li> <a href="index.php"><i class="bx bx-right-arrow-alt"></i>Ver Formulario</a>
 						</li>
-						<li> <a href="component-cards.html"><i class="bx bx-right-arrow-alt"></i>Ver Inscripciones</a>
+						<li> <a href="trios_view_inscripciones.php"><i class="bx bx-right-arrow-alt"></i>Ver Inscripciones</a>
 						</li>
                         <li> <a href="component-cards.html"><i class="bx bx-right-arrow-alt"></i>Administrar Formulario</a>
 						</li>

@@ -1,3 +1,4 @@
+<?php include_once 'includes/auth.php';?>
 <!doctype html>
 <html lang="en" class="semi-dark">
 

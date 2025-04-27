@@ -1,6 +1,6 @@
 <?php
-require_once '../includes/database.php';
-session_start();
+require_once 'includes/auth.php';
+$conn = conectarDB(); // <-- LLAMAS a tu función conectarDB()
 
 // Verificar permisos de administrador
 
@@ -40,20 +40,20 @@ $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificaci
 	<!--favicon-->
 	<link rel="icon" href="../assets/images/favicon-32x32.png" type="image/png" />
 	<!--plugins-->
-	<link href="../assets/plugins/simplebar/css/simplebar.css" rel="stylesheet" />
-	<link href="../assets/plugins/perfect-scrollbar/css/perfect-scrollbar.css" rel="stylesheet" />
-	<link href="../assets/plugins/metismenu/css/metisMenu.min.css" rel="stylesheet" />
+	<link href="assets/plugins/simplebar/css/simplebar.css" rel="stylesheet" />
+	<link href="assets/plugins/perfect-scrollbar/css/perfect-scrollbar.css" rel="stylesheet" />
+	<link href="assets/plugins/metismenu/css/metisMenu.min.css" rel="stylesheet" />
 	<!-- loader-->
-	<link href="../assets/css/pace.min.css" rel="stylesheet" />
-	<script src="../assets/js/pace.min.js"></script>
+	<link href="assets/css/pace.min.css" rel="stylesheet" />
+	<script src="assets/js/pace.min.js"></script>
 	<!-- Bootstrap CSS -->
-	<link href="../assets/css/bootstrap.min.css" rel="stylesheet">
-	<link href="../assets/css/bootstrap-extended.css" rel="stylesheet">
+	<link href="assets/css/bootstrap.min.css" rel="stylesheet">
+	<link href="assets/css/bootstrap-extended.css" rel="stylesheet">
 	<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
-	<link href="../assets/css/app.css" rel="stylesheet">
-	<link href="../assets/css/icons.css" rel="stylesheet">
+	<link href="assets/css/app.css" rel="stylesheet">
+	<link href="assets/css/icons.css" rel="stylesheet">
 	<!-- Theme Style CSS -->
-	<link rel="stylesheet" href="../assets/css/semi-dark.css" />
+	<link rel="stylesheet" href="assets/css/semi-dark.css" />
 	<title>Rocker - Free Bootstrap 5 Admin Dashboard Template</title>
     <style>
         :root {
@@ -158,10 +158,10 @@ $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificaci
 	<!--wrapper-->
 	<div class="wrapper">
 		<!--sidebar wrapper -->
-		<?php include '../components/sidebar.php';?>
+		<?php include 'components/sidebar.php';?>
 		<!--end sidebar wrapper -->
 		<!--start header -->
-		<?php include '../components/header.php';?>
+		<?php include 'components/header.php';?>
 		<!--end header -->
 		<!--start page wrapper -->
 		<div class="page-wrapper">
@@ -271,7 +271,7 @@ $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificaci
                     </div>
                     <div class="card-body">
                         <div class="d-grid gap-2">
-                            <a href="editar_inscripcion.php?id=<?= $inscripcion['id'] ?>" class="btn btn-primary">
+                            <a href="trios_editar_inscripcion.php?id=<?= $inscripcion['id'] ?>" class="btn btn-primary">
                                 <i class="fas fa-edit me-1"></i> Editar Inscripción
                             </a>
                             

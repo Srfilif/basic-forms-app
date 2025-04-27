@@ -1,5 +1,6 @@
 <?php
-include('../includes/database.php');
+include('includes/auth.php');
+$conn = conectarDB();
 
 if (!isset($_GET['id']) || !isset($_GET['tipo'])) {
     die('Solicitud incorrecta.');
@@ -33,7 +34,7 @@ $inscripcion = $resultado->fetch_assoc();
 $ruta_relativa = $inscripcion[$tipos_validos[$tipo]];
 
 // Validar ruta
-$ruta_fisica = realpath("../api/" . $ruta_relativa);
+$ruta_fisica = realpath("api/" . $ruta_relativa);
 
 if (!$ruta_fisica || !file_exists($ruta_fisica)) {
     echo '<h2 style="color: red;">❌ No existe el archivo en:</h2>';
@@ -43,7 +44,7 @@ if (!$ruta_fisica || !file_exists($ruta_fisica)) {
 
 // Generar URL segura usando serve_file.php
 $archivo_codificado = urlencode($ruta_relativa);
-$ruta_web_segura = "../serve_file.php?file=" . $archivo_codificado;
+$ruta_web_segura = "serve_file.php?file=" . $archivo_codificado;
 ?>
 <!DOCTYPE html>
 <html lang="es">

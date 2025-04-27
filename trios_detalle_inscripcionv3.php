@@ -1,6 +1,6 @@
 <?php
-require_once '../includes/database.php';
-session_start();
+require_once 'includes/auth.php';
+$conn = conectarDB(); // <-- LLAMAS a tu función conectarDB()
 
 // Verificar permisos de administrador
 
@@ -30,17 +30,31 @@ $fecha_inscripcion = date('d/m/Y H:i', strtotime($inscripcion['fecha_inscripcion
 $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificacion']));
 ?>
 
-<!DOCTYPE html>
-<html lang="es">
+<!doctype html>
+<html lang="en" class="semi-dark">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detalle de Inscripción - Festival</title>
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Estilos personalizados -->
+	<!-- Required meta tags -->
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<!--favicon-->
+	<link rel="icon" href="../assets/images/favicon-32x32.png" type="image/png" />
+	<!--plugins-->
+	<link href="assets/plugins/simplebar/css/simplebar.css" rel="stylesheet" />
+	<link href="assets/plugins/perfect-scrollbar/css/perfect-scrollbar.css" rel="stylesheet" />
+	<link href="assets/plugins/metismenu/css/metisMenu.min.css" rel="stylesheet" />
+	<!-- loader-->
+	<link href="assets/css/pace.min.css" rel="stylesheet" />
+	<script src="assets/js/pace.min.js"></script>
+	<!-- Bootstrap CSS -->
+	<link href="assets/css/bootstrap.min.css" rel="stylesheet">
+	<link href="assets/css/bootstrap-extended.css" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+	<link href="assets/css/app.css" rel="stylesheet">
+	<link href="assets/css/icons.css" rel="stylesheet">
+	<!-- Theme Style CSS -->
+	<link rel="stylesheet" href="assets/css/semi-dark.css" />
+	<title>Rocker - Free Bootstrap 5 Admin Dashboard Template</title>
     <style>
         :root {
             --color-primario: #2c3e50;
@@ -139,23 +153,20 @@ $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificaci
         }
     </style>
 </head>
-<body>
-    <div class="header">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <h1><i class="fas fa-file-alt me-2"></i>Detalle de Inscripción</h1>
-                    <p class="mb-0">Información completa de la propuesta</p>
-                </div>
-                <div class="col-md-4 text-end">
-                    <a href="view_inscripciones.php" class="btn btn-outline-light me-2"><i class="fas fa-arrow-left me-1"></i> Volver</a>
-                    <a href="logout.php" class="btn btn-light"><i class="fas fa-sign-out-alt me-1"></i> Salir</a>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <div class="container">
+<body>
+	<!--wrapper-->
+	<div class="wrapper">
+		<!--sidebar wrapper -->
+		<?php include 'components/sidebar.php';?>
+		<!--end sidebar wrapper -->
+		<!--start header -->
+		<?php include 'components/header.php';?>
+		<!--end header -->
+		<!--start page wrapper -->
+		<div class="page-wrapper">
+			<div class="page-content">
+            <div class="container">
         <div class="row">
             <div class="col-lg-8">
                 <!-- Tarjeta de información principal -->
@@ -260,7 +271,7 @@ $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificaci
                     </div>
                     <div class="card-body">
                         <div class="d-grid gap-2">
-                            <a href="editar_inscripcion.php?id=<?= $inscripcion['id'] ?>" class="btn btn-primary">
+                            <a href="trios_editar_inscripcion.php?id=<?= $inscripcion['id'] ?>" class="btn btn-primary">
                                 <i class="fas fa-edit me-1"></i> Editar Inscripción
                             </a>
                             
@@ -344,29 +355,29 @@ $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificaci
             </div>
         </div>
     </div>
-
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Scripts personalizados -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Confirmación para acciones importantes
-            document.querySelectorAll('form[action="cambiar_estado.php"]').forEach(form => {
-                form.addEventListener('submit', function(e) {
-                    const estado = this.querySelector('input[name="estado"]').value;
-                    if (estado === 'Rechazado' && !confirm('¿Estás seguro de rechazar esta propuesta?')) {
-                        e.preventDefault();
-                    } else if (estado === 'Aprobado' && !confirm('¿Estás seguro de aprobar esta propuesta?')) {
-                        e.preventDefault();
-                    }
-                });
-            });
-        });
-    </script>
+			</div>
+		</div>
+		<!--end page wrapper -->
+		<!--start overlay-->
+		<div class="overlay toggle-icon"></div>
+		<!--end overlay-->
+		<!--Start Back To Top Button--> <a href="javaScript:;" class="back-to-top"><i class='bx bxs-up-arrow-alt'></i></a>
+		<!--End Back To Top Button-->
+		<footer class="page-footer">
+			<p class="mb-0">Copyright © 2021. All right reserved.</p>
+		</footer>
+	</div>
+	<!--end wrapper-->
+	
+	<!-- Bootstrap JS -->
+	<script src="../assets/js/bootstrap.bundle.min.js"></script>
+	<!--plugins-->
+	<script src="../assets/js/jquery.min.js"></script>
+	<script src="../assets/plugins/simplebar/js/simplebar.min.js"></script>
+	<script src="../assets/plugins/metismenu/js/metisMenu.min.js"></script>
+	<script src="../assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js"></script>
+	<!--app JS-->
+	<script src="../assets/js/app.js"></script>
 </body>
+
 </html>
-<?php
-// Cerrar statement y conexión
-$stmt->close();
-$conn->close();
-?>
