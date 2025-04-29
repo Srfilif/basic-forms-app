@@ -340,7 +340,7 @@ $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificaci
                 <div class="card">
                     <div class="card-header">
                         <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Información del Sistema</h5>
-                    </div>
+                 </div>
                     <div class="card-body">
                         <div class="info-label">ID de inscripción:</div>
                         <div class="info-value"><?= $inscripcion['id'] ?></div>
@@ -370,14 +370,14 @@ $fecha_modificacion = date('d/m/Y H:i', strtotime($inscripcion['fecha_modificaci
 	<!--end wrapper-->
 	
 	<!-- Bootstrap JS -->
-	<script src="../assets/js/bootstrap.bundle.min.js"></script>
+	<script src="assets/js/bootstrap.bundle.min.js"></script>
 	<!--plugins-->
-	<script src="../assets/js/jquery.min.js"></script>
-	<script src="../assets/plugins/simplebar/js/simplebar.min.js"></script>
-	<script src="../assets/plugins/metismenu/js/metisMenu.min.js"></script>
-	<script src="../assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js"></script>
+	<script src="assets/js/jquery.min.js"></script>
+	<script src="assets/plugins/simplebar/js/simplebar.min.js"></script>
+	<script src="assets/plugins/metismenu/js/metisMenu.min.js"></script>
+	<script src="assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js"></script>
 	<!--app JS-->
-	<script src="../assets/js/app.js"></script>
+	<script src="assets/js/app.js"></script>
 </body>
 
 </html>

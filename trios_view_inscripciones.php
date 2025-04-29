@@ -2,11 +2,58 @@
 // Incluir archivo de conexión y verificar sesión si es necesario
 require_once 'includes/auth.php';
 
-$conn = conectarDB(); // <-- LLAMAS a tu función conectarDB()
+$conn = conectarDB();
 
-// Consulta para obtener todas las inscripciones
-$query = "SELECT * FROM inscripciones_festival ORDER BY fecha_inscripcion DESC";
-$result = $conn->query($query);
+// Inicializar variables de filtrado
+$where_conditions = array();
+$params = array();
+$param_types = "";
+
+// Procesar filtros si se envían
+if ($_SERVER['REQUEST_METHOD'] == 'GET') {
+    // Filtro por estado
+    if (!empty($_GET['estado'])) {
+        $where_conditions[] = "estado = ?";
+        $params[] = $_GET['estado'];
+        $param_types .= "s";
+    }
+    
+    // Filtro por fecha
+    if (!empty($_GET['fecha'])) {
+        $where_conditions[] = "DATE(fecha_inscripcion) = ?";
+        $params[] = $_GET['fecha'];
+        $param_types .= "s";
+    }
+    
+    // Filtro por búsqueda (nombre o título)
+    if (!empty($_GET['busqueda'])) {
+        $termino = "%" . $_GET['busqueda'] . "%";
+        $where_conditions[] = "(nombre_proponente LIKE ? OR titulo_propuesta LIKE ?)";
+        $params[] = $termino;
+        $params[] = $termino;
+        $param_types .= "ss";
+    }
+}
+
+// Construir la consulta SQL con los filtros
+$query = "SELECT * FROM inscripciones_festival";
+if (!empty($where_conditions)) {
+    $query .= " WHERE " . implode(" AND ", $where_conditions);
+}
+$query .= " ORDER BY fecha_inscripcion DESC";
+
+// Preparar y ejecutar la consulta
+$stmt = $conn->prepare($query);
+if (!empty($params)) {
+    $stmt->bind_param($param_types, ...$params);
+}
+$stmt->execute();
+$result = $stmt->get_result();
+
+// Consultas para los contadores de estadísticas
+$pendientes = $conn->query("SELECT COUNT(*) as total FROM inscripciones_festival WHERE estado='Pendiente'")->fetch_assoc();
+$aprobadas = $conn->query("SELECT COUNT(*) as total FROM inscripciones_festival WHERE estado='Aprobado'")->fetch_assoc();
+$rechazadas = $conn->query("SELECT COUNT(*) as total FROM inscripciones_festival WHERE estado='Rechazado'")->fetch_assoc();
 ?>
 
 <!doctype html>
@@ -34,109 +81,55 @@ $result = $conn->query($query);
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Theme Style CSS -->
     <link rel="stylesheet" href="assets/css/semi-dark.css" />
-    <title>Administración de Inscripciones - Festival</title>
     <!-- Estilos personalizados -->
     <style>
-        :root {
-            --color-primario: #2c3e50;
-            --color-secundario: #3498db;
-            --color-acento: #e74c3c;
-        }
-        
-        .card {
-            border: none;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            margin-bottom: 20px;
-            background-color: #fff;
-        }
-        
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-        }
-        
-        .card-header {
-            background-color: var(--color-primario);
-            color: white;
-            border-radius: 10px 10px 0 0 !important;
-            padding: 1rem 1.25rem;
-            border-bottom: 0;
-        }
-        
-        .badge-estado {
-            padding: 0.5em 0.75em;
-            font-size: 0.85em;
-            font-weight: 600;
-        }
-        
         .badge-pendiente {
-            background-color: #f39c12;
+            background-color: #FFC107;
+            color: #000;
         }
-        
         .badge-aprobado {
-            background-color: #2ecc71;
+            background-color: #198754;
+            color: #fff;
         }
-        
         .badge-rechazado {
-            background-color: #e74c3c;
+            background-color: #DC3545;
+            color: #fff;
         }
-        
+        .documento-link {
+            display: inline-block;
+            margin-right: 10px;
+            margin-bottom: 8px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+            color: #495057;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .documento-link:hover {
+            background-color: #e9ecef;
+            color: #0d6efd;
+        }
+        .propuesta-card {
+            margin-bottom: 20px;
+        }
         .btn-accion {
             margin-right: 5px;
             margin-bottom: 5px;
         }
-        
-        .filtros {
-            background-color: white;
-            padding: 1.5rem;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-            margin-bottom: 2rem;
-        }
-        
-        .documento-link {
-            display: inline-block;
-            margin-right: 10px;
-            margin-bottom: 10px;
-            color: var(--color-secundario);
-        }
-        
-        .documento-link:hover {
-            color: var(--color-acento);
-        }
-        
-        .pagination {
-            justify-content: center;
-            margin-top: 20px;
-        }
-        
         .empty-state {
             text-align: center;
-            padding: 3rem;
-            color: #7f8c8d;
-            background-color: #fff;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            padding: 50px 20px;
         }
-        
         .empty-state i {
-            font-size: 4rem;
-            margin-bottom: 1rem;
-            color: #bdc3c7;
+            font-size: 5rem;
+            color: #dee2e6;
+            margin-bottom: 20px;
         }
-        
-        .page-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            color: var(--color-primario);
-        }
-        
-        .subtitle {
-            color: #6c757d;
-            margin-bottom: 1.5rem;
+        .propuesta-desc {
+            font-size: 0.9rem;
+            line-height: 1.5;
         }
     </style>
 </head>
@@ -155,7 +148,7 @@ $result = $conn->query($query);
         <!--start page wrapper -->
         <div class="page-wrapper">
             <div class="page-content">
-                <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+                <div class="page-breadcrumb d-flex align-items-center mb-4">
                     <div class="breadcrumb-title pe-3">Festival</div>
                     <div class="ps-3">
                         <nav aria-label="breadcrumb">
@@ -171,136 +164,222 @@ $result = $conn->query($query);
                     <div class="col-12">
                         <div class="card border-0 shadow-sm">
                             <div class="card-body">
-                                <h5 class="page-title"><i class="fas fa-ticket-alt me-2"></i>Administrar Inscripciones</h5>
-                                <p class="subtitle">Gestión de propuestas para el festival</p>
+                                <div class="d-flex align-items-center mb-4">
+                                    <div class="fs-1 text-primary me-3"><i class="fas fa-ticket-alt"></i></div>
+                                    <div>
+                                        <h5 class="page-title mb-1">Administrar Inscripciones</h5>
+                                        <p class="subtitle mb-0">Gestión de propuestas para el festival</p>
+                                    </div>
+                                </div>
+                                
+                                <!-- Stats Cards -->
+                                <div class="row mb-4">
+                                    <div class="col-md-4 mb-3">
+                                        <div class="card bg-warning bg-opacity-10 h-100 mb-0 border-0">
+                                            <div class="card-body p-3 text-center">
+                                                <div class="d-flex align-items-center justify-content-center mb-2">
+                                                    <i class="fas fa-hourglass-half fs-3 text-warning"></i>
+                                                </div>
+                                                <h3 class="mb-1 fw-bold">
+                                                    <?= $pendientes['total'] ?>
+                                                </h3>
+                                                <p class="mb-0 text-muted">Propuestas pendientes</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <div class="card bg-success bg-opacity-10 h-100 mb-0 border-0">
+                                            <div class="card-body p-3 text-center">
+                                                <div class="d-flex align-items-center justify-content-center mb-2">
+                                                    <i class="fas fa-check-circle fs-3 text-success"></i>
+                                                </div>
+                                                <h3 class="mb-1 fw-bold">
+                                                    <?= $aprobadas['total'] ?>
+                                                </h3>
+                                                <p class="mb-0 text-muted">Propuestas aprobadas</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <div class="card bg-danger bg-opacity-10 h-100 mb-0 border-0">
+                                            <div class="card-body p-3 text-center">
+                                                <div class="d-flex align-items-center justify-content-center mb-2">
+                                                    <i class="fas fa-times-circle fs-3 text-danger"></i>
+                                                </div>
+                                                <h3 class="mb-1 fw-bold">
+                                                    <?= $rechazadas['total'] ?>
+                                                </h3>
+                                                <p class="mb-0 text-muted">Propuestas rechazadas</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                                 
                                 <!-- Filtros y búsqueda -->
                                 <div class="filtros mb-4">
-                                    <form action="" method="get">
+                                    <form action="" method="get" id="formFiltros">
                                         <div class="row">
                                             <div class="col-md-4 mb-3">
                                                 <label for="estado" class="form-label">Filtrar por estado:</label>
-                                                <select class="form-select" id="estado" name="estado">
-                                                    <option value="">Todos</option>
-                                                    <option value="Pendiente">Pendiente</option>
-                                                    <option value="Aprobado">Aprobado</option>
-                                                    <option value="Rechazado">Rechazado</option>
-                                                </select>
+                                                <div class="input-group">
+                                                    <span class="input-group-text bg-white"><i class="fas fa-filter"></i></span>
+                                                    <select class="form-select" id="estado" name="estado">
+                                                        <option value="">Todos</option>
+                                                        <option value="Pendiente" <?= isset($_GET['estado']) && $_GET['estado'] == 'Pendiente' ? 'selected' : '' ?>>Pendiente</option>
+                                                        <option value="Aprobado" <?= isset($_GET['estado']) && $_GET['estado'] == 'Aprobado' ? 'selected' : '' ?>>Aprobado</option>
+                                                        <option value="Rechazado" <?= isset($_GET['estado']) && $_GET['estado'] == 'Rechazado' ? 'selected' : '' ?>>Rechazado</option>
+                                                    </select>
+                                                </div>
                                             </div>
                                             <div class="col-md-4 mb-3">
                                                 <label for="fecha" class="form-label">Filtrar por fecha:</label>
-                                                <input type="date" class="form-control" id="fecha" name="fecha">
+                                                <div class="input-group">
+                                                    <span class="input-group-text bg-white"><i class="fas fa-calendar"></i></span>
+                                                    <input type="date" class="form-control" id="fecha" name="fecha" value="<?= isset($_GET['fecha']) ? $_GET['fecha'] : '' ?>">
+                                                </div>
                                             </div>
                                             <div class="col-md-4 mb-3">
                                                 <label for="busqueda" class="form-label">Buscar:</label>
                                                 <div class="input-group">
-                                                    <input type="text" class="form-control" id="busqueda" name="busqueda" placeholder="Nombre, título...">
+                                                    <input type="text" class="form-control" id="busqueda" name="busqueda" placeholder="Nombre, título..." value="<?= isset($_GET['busqueda']) ? htmlspecialchars($_GET['busqueda']) : '' ?>">
                                                     <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
                                                 </div>
                                             </div>
                                         </div>
+                                        <div class="d-flex justify-content-end mt-2">
+                                            <button type="button" class="btn btn-outline-secondary me-2" id="btnLimpiarFiltros">
+                                                <i class="fas fa-redo-alt me-1"></i> Limpiar filtros
+                                            </button>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fas fa-search me-1"></i> Buscar
+                                            </button>
+                                        </div>
                                     </form>
                                 </div>
+
+                                <!-- Mostrar filtros activos -->
+                                <?php if(isset($_GET['estado']) || isset($_GET['fecha']) || isset($_GET['busqueda'])): ?>
+                                <div class="alert alert-info d-flex align-items-center mb-4" role="alert">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <div>
+                                        Mostrando resultados filtrados 
+                                        <?php 
+                                        $filtros_texto = [];
+                                        if(!empty($_GET['estado'])) $filtros_texto[] = "Estado: <strong>" . htmlspecialchars($_GET['estado']) . "</strong>";
+                                        if(!empty($_GET['fecha'])) $filtros_texto[] = "Fecha: <strong>" . htmlspecialchars($_GET['fecha']) . "</strong>";
+                                        if(!empty($_GET['busqueda'])) $filtros_texto[] = "Búsqueda: <strong>" . htmlspecialchars($_GET['busqueda']) . "</strong>";
+                                        echo implode(" | ", $filtros_texto);
+                                        ?>
+                                        <a href="administrar_inscripciones.php" class="ms-2 text-decoration-none">
+                                            <i class="fas fa-times-circle"></i> Quitar filtros
+                                        </a>
+                                    </div>
+                                </div>
+                                <?php endif; ?>
 
                                 <!-- Listado de inscripciones -->
                                 <?php if ($result->num_rows > 0): ?>
                                     <div class="row">
                                         <?php while ($inscripcion = $result->fetch_assoc()): ?>
-                                            <div class="col-lg-6 col-xl-4">
-                                                <div class="card">
-                                                    <div class="card-header d-flex justify-content-between align-items-center">
-                                                        <h5 class="mb-0"><?= htmlspecialchars($inscripcion['titulo_propuesta']) ?></h5>
-                                                        <span class="badge badge-estado 
+                                            <div class="col-lg-6 col-xl-4 propuesta-card">
+                                                <div class="card h-100 border-0 shadow-sm">
+                                                    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                                                        <h5 class="mb-0 text-truncate" data-bs-toggle="tooltip" title="<?= htmlspecialchars($inscripcion['titulo_propuesta']) ?>">
+                                                            <?= htmlspecialchars($inscripcion['titulo_propuesta']) ?>
+                                                        </h5>
+                                                        <span class="badge rounded-pill 
                                                             <?= $inscripcion['estado'] == 'Pendiente' ? 'badge-pendiente' : 
                                                             ($inscripcion['estado'] == 'Aprobado' ? 'badge-aprobado' : 'badge-rechazado') ?>">
                                                             <?= htmlspecialchars($inscripcion['estado']) ?>
                                                         </span>
                                                     </div>
-                                                    <div class="card-body">
-                                                        <h6 class="card-subtitle mb-2 text-muted">
-                                                            <i class="fas fa-user me-1"></i> <?= htmlspecialchars($inscripcion['nombre_proponente']) ?>
-                                                        </h6>
-                                                        <p class="card-text text-muted small mb-2">
-                                                            <i class="fas fa-id-card me-1"></i> <?= htmlspecialchars($inscripcion['documento_identidad']) ?>
-                                                        </p>
-                                                        <p class="card-text text-muted small mb-2">
-                                                            <i class="fas fa-city me-1"></i> <?= htmlspecialchars($inscripcion['ciudad_origen']) ?>
-                                                        </p>
-                                                        <p class="card-text text-muted small mb-3">
-                                                            <i class="fas fa-calendar me-1"></i> <?= date('d/m/Y H:i', strtotime($inscripcion['fecha_inscripcion'])) ?>
-                                                        </p>
-                                                        
-                                                        <p class="card-text mb-3">
-                                                            <?= nl2br(htmlspecialchars(substr($inscripcion['descripcion_propuesta'], 0, 150))) ?>...
-                                                        </p>
-                                                        
+                                                    <div class="card-body propuesta-contenido">
                                                         <div class="mb-3">
-    <h6 class="fw-bold">Documentos adjuntos:</h6>
-    <div>
-        <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=propuesta_pdf" class="documento-link" target="_blank">
-            <i class="fas fa-file-pdf me-1"></i> Propuesta PDF
-        </a>
-        
-        <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=propuesta_jpg" class="documento-link" target="_blank">
-            <i class="fas fa-file-image me-1"></i> Imagen
-        </a>
-        
-        <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=resena_obra" class="documento-link" target="_blank">
-            <i class="fas fa-file-alt me-1"></i> Reseña
-        </a>
-        
-        <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=documento_identidad" class="documento-link" target="_blank">
-            <i class="fas fa-id-card me-1"></i> Documento de identidad
-        </a>
-        
-        <?php if (!empty($inscripcion['ruta_otros_documentos'])): ?>
-            <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=otros_documentos" class="documento-link" target="_blank">
-                <i class="fas fa-file-archive me-1"></i> Otros documentos
-            </a>
-        <?php endif; ?>
-        
-        <!-- Opciones de descarga -->
-        <div class="mt-2">
-            <div class="dropdown">
-                <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" id="dropdownDescargar<?= $inscripcion['id'] ?>" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="fas fa-download me-1"></i> Descargar documentos
-                </button>
-                <ul class="dropdown-menu" aria-labelledby="dropdownDescargar<?= $inscripcion['id'] ?>">
-                    <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=propuesta_pdf&accion=descargar">Propuesta PDF</a></li>
-                    <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=propuesta_jpg&accion=descargar">Imagen</a></li>
-                    <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=resena_obra&accion=descargar">Reseña</a></li>
-                    <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=documento_identidad&accion=descargar">Documento de identidad</a></li>
-                    <?php if (!empty($inscripcion['ruta_otros_documentos'])): ?>
-                        <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=otros_documentos&accion=descargar">Otros documentos</a></li>
-                    <?php endif; ?>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
+                                                            <div class="d-flex align-items-center mb-2">
+                                                                <i class="fas fa-user-circle fs-4 text-primary me-2"></i>
+                                                                <h6 class="card-subtitle mb-0">
+                                                                    <?= htmlspecialchars($inscripcion['nombre_proponente']) ?>
+                                                                </h6>
+                                                            </div>
+                                                            <div class="ps-4 mb-1">
+                                                                <p class="text-muted small mb-1">
+                                                                    <i class="fas fa-id-card me-1"></i> <?= htmlspecialchars($inscripcion['documento_identidad']) ?>
+                                                                </p>
+                                                                <p class="text-muted small mb-1">
+                                                                    <i class="fas fa-city me-1"></i> <?= htmlspecialchars($inscripcion['ciudad_origen']) ?>
+                                                                </p>
+                                                                <p class="text-muted small mb-0">
+                                                                    <i class="fas fa-calendar-alt me-1"></i> <?= date('d/m/Y H:i', strtotime($inscripcion['fecha_inscripcion'])) ?>
+                                                                </p>
+                                                            </div>
+                                                        </div>
                                                         
-                                                        <div class="d-flex flex-wrap">
+                                                        <div class="card bg-light p-3 mb-3">
+                                                            <p class="propuesta-desc mb-0">
+                                                                <?= nl2br(htmlspecialchars(substr($inscripcion['descripcion_propuesta'], 0, 150))) ?>...
+                                                            </p>
+                                                        </div>
+                                                        
+                                                        <div class="propuesta-documentos mb-3">
+                                                            <h6 class="fw-bold mb-2"><i class="fas fa-file me-1"></i> Documentos adjuntos:</h6>
+                                                            <div class="d-flex flex-wrap">
+                                                                <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=propuesta_pdf" class="documento-link" target="_blank">
+                                                                    <i class="fas fa-file-pdf me-1"></i> Propuesta
+                                                                </a>
+                                                                
+                                                                <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=propuesta_jpg" class="documento-link" target="_blank">
+                                                                    <i class="fas fa-file-image me-1"></i> Imagen
+                                                                </a>
+                                                                
+                                                                <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=resena_obra" class="documento-link" target="_blank">
+                                                                    <i class="fas fa-file-alt me-1"></i> Reseña
+                                                                </a>
+                                                                
+                                                                <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=documento_identidad" class="documento-link" target="_blank">
+                                                                    <i class="fas fa-id-card me-1"></i> Documento
+                                                                </a>
+                                                                
+                                                                <?php if (!empty($inscripcion['ruta_otros_documentos'])): ?>
+                                                                    <a href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=otros_documentos" class="documento-link" target="_blank">
+                                                                        <i class="fas fa-file-archive me-1"></i> Otros
+                                                                    </a>
+                                                                <?php endif; ?>
+                                                            </div>
+                                                            
+                                                            <!-- Opciones de descarga -->
+                                                            <div class="mt-2">
+                                                                <div class="dropdown">
+                                                                    <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" id="dropdownDescargar<?= $inscripcion['id'] ?>" data-bs-toggle="dropdown" aria-expanded="false">
+                                                                        <i class="fas fa-download me-1"></i> Descargar documentos
+                                                                    </button>
+                                                                    <ul class="dropdown-menu" aria-labelledby="dropdownDescargar<?= $inscripcion['id'] ?>">
+                                                                        <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=propuesta_pdf&accion=descargar">Propuesta PDF</a></li>
+                                                                        <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=propuesta_jpg&accion=descargar">Imagen</a></li>
+                                                                        <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=resena_obra&accion=descargar">Reseña</a></li>
+                                                                        <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=documento_identidad&accion=descargar">Documento de identidad</a></li>
+                                                                        <?php if (!empty($inscripcion['ruta_otros_documentos'])): ?>
+                                                                            <li><a class="dropdown-item" href="view_document.php?id=<?= $inscripcion['id'] ?>&tipo=otros_documentos&accion=descargar">Otros documentos</a></li>
+                                                                        <?php endif; ?>
+                                                                    </ul>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        
+                                                        <div class="d-flex flex-wrap mt-auto pt-3 border-top">
                                                             <a href="trios_detalle_inscripcion.php?id=<?= $inscripcion['id'] ?>" class="btn btn-sm btn-primary btn-accion">
                                                                 <i class="fas fa-eye me-1"></i> Ver detalles
                                                             </a>
-                                                            <a href="trios_editar_inscripcion.php?id=<?= $inscripcion['id'] ?>" class="btn btn-sm btn-secondary btn-accion">
+                                                            <!--
+                                                            <a href="editar_inscripcion.php?id=<?= $inscripcion['id'] ?>" class="btn btn-sm btn-secondary btn-accion">
                                                                 <i class="fas fa-edit me-1"></i> Editar
-                                                            </a>
+                                                            </a>-->
                                                             <?php if ($inscripcion['estado'] == 'Pendiente'): ?>
-                                                                <form action="cambiar_estado.php" method="post" class="d-inline">
-                                                                    <input type="hidden" name="id" value="<?= $inscripcion['id'] ?>">
-                                                                    <input type="hidden" name="estado" value="Aprobado">
-                                                                    <button type="submit" class="btn btn-sm btn-success btn-accion">
-                                                                        <i class="fas fa-check me-1"></i> Aprobar
-                                                                    </button>
-                                                                </form>
-                                                                <form action="cambiar_estado.php" method="post" class="d-inline">
-                                                                    <input type="hidden" name="id" value="<?= $inscripcion['id'] ?>">
-                                                                    <input type="hidden" name="estado" value="Rechazado">
-                                                                    <button type="submit" class="btn btn-sm btn-danger btn-accion">
-                                                                        <i class="fas fa-times me-1"></i> Rechazar
-                                                                    </button>
-                                                                </form>
+                                                                <button type="button" class="btn btn-sm btn-success btn-accion btn-aprobar" data-id="<?= $inscripcion['id'] ?>">
+                                                                    <i class="fas fa-check me-1"></i> Aprobar
+                                                                </button>
+                                                                <button type="button" class="btn btn-sm btn-danger btn-accion btn-rechazar" data-id="<?= $inscripcion['id'] ?>">
+                                                                    <i class="fas fa-times me-1"></i> Rechazar
+                                                                </button>
                                                             <?php endif; ?>
                                                         </div>
                                                     </div>
@@ -310,16 +389,20 @@ $result = $conn->query($query);
                                     </div>
                                     
                                     <!-- Paginación -->
-                                    <nav aria-label="Page navigation">
-                                        <ul class="pagination">
+                                    <nav aria-label="Page navigation" class="mt-4">
+                                        <ul class="pagination justify-content-center">
                                             <li class="page-item disabled">
-                                                <a class="page-link" href="#" tabindex="-1" aria-disabled="true">Anterior</a>
+                                                <a class="page-link" href="#" tabindex="-1" aria-disabled="true">
+                                                    <i class="fas fa-chevron-left"></i> Anterior
+                                                </a>
                                             </li>
                                             <li class="page-item active"><a class="page-link" href="#">1</a></li>
                                             <li class="page-item"><a class="page-link" href="#">2</a></li>
                                             <li class="page-item"><a class="page-link" href="#">3</a></li>
                                             <li class="page-item">
-                                                <a class="page-link" href="#">Siguiente</a>
+                                                <a class="page-link" href="#">
+                                                    Siguiente <i class="fas fa-chevron-right"></i>
+                                                </a>
                                             </li>
                                         </ul>
                                     </nav>
@@ -327,8 +410,10 @@ $result = $conn->query($query);
                                     <div class="empty-state">
                                         <i class="fas fa-inbox"></i>
                                         <h3>No hay inscripciones registradas</h3>
-                                        <p>No se han encontrado propuestas para el festival.</p>
-                                        <a href="#" class="btn btn-primary mt-3"><i class="fas fa-plus me-1"></i> Crear nueva inscripción</a>
+                                        <p>No se han encontrado propuestas para el festival que coincidan con los criterios de búsqueda.</p>
+                                        <a href="nueva_inscripcion.php" class="btn btn-primary mt-3">
+                                            <i class="fas fa-plus me-1"></i> Crear nueva inscripción
+                                        </a>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -338,6 +423,29 @@ $result = $conn->query($query);
             </div>
         </div>
         <!--end page wrapper -->
+        
+        <!-- Modal de confirmación para Aprobar/Rechazar -->
+        <div class="modal fade" id="modalConfirmacion" tabindex="-1" aria-labelledby="modalConfirmacionLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalConfirmacionLabel">Confirmar acción</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="modalMensaje">¿Está seguro que desea cambiar el estado de esta propuesta?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <form id="formCambiarEstado" action="cambiar_estado.php" method="post">
+                            <input type="hidden" name="id" id="inscripcionId">
+                            <input type="hidden" name="estado" id="nuevoEstado">
+                            <button type="submit" class="btn" id="btnConfirmar">Confirmar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
         
         <!--start overlay-->
         <div class="overlay toggle-icon"></div>
@@ -363,31 +471,47 @@ $result = $conn->query($query);
     <!--app JS-->
     <script src="assets/js/app.js"></script>
     
-    <!-- Scripts personalizados -->
     <script>
-        // Funcionalidad para los filtros
-        document.addEventListener('DOMContentLoaded', function() {
-            // Ejemplo de funcionalidad para cambiar estado
-            document.querySelectorAll('.btn-accion').forEach(btn => {
-                btn.addEventListener('click', function(e) {
-                    if (this.classList.contains('btn-danger')) {
-                        if (!confirm('¿Estás seguro de rechazar esta propuesta?')) {
-                            e.preventDefault();
-                        }
-                    }
-                });
-            });
-            
-            // Activar tooltips de Bootstrap
-            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl)
+    document.addEventListener('DOMContentLoaded', function() {
+        // Inicializar tooltips de Bootstrap
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        });
+        
+        // Botón limpiar filtros
+        document.getElementById('btnLimpiarFiltros').addEventListener('click', function() {
+            document.getElementById('estado').value = '';
+            document.getElementById('fecha').value = '';
+            document.getElementById('busqueda').value = '';
+            document.getElementById('formFiltros').submit();
+        });
+        
+        // Modal de confirmación para aprobar/rechazar
+        const modal = new bootstrap.Modal(document.getElementById('modalConfirmacion'));
+        
+        // Manejar botón aprobar
+        document.querySelectorAll('.btn-aprobar').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.getElementById('inscripcionId').value = this.getAttribute('data-id');
+                document.getElementById('nuevoEstado').value = 'Aprobado';
+                document.getElementById('modalMensaje').textContent = '¿Está seguro que desea aprobar esta propuesta?';
+                document.getElementById('btnConfirmar').className = 'btn btn-success';
+                modal.show();
             });
         });
+        
+        // Manejar botón rechazar
+        document.querySelectorAll('.btn-rechazar').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.getElementById('inscripcionId').value = this.getAttribute('data-id');
+                document.getElementById('nuevoEstado').value = 'Rechazado';
+                document.getElementById('modalMensaje').textContent = '¿Está seguro que desea rechazar esta propuesta?';
+                document.getElementById('btnConfirmar').className = 'btn btn-danger';
+                modal.show();
+            });
+        });
+    });
     </script>
 </body>
 </html>
-<?php
-// Cerrar conexión
-$conn->close();
-?>

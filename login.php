@@ -1,7 +1,7 @@
 <?php
 require_once 'includes/auth.php';
 
-// Si ya está autenticado, redirigir al dashboard
+// Redirigir si ya está autenticado
 if (estaAutenticado()) {
     header("Location: index.php");
     exit;
@@ -12,23 +12,23 @@ $success = '';
 
 // Procesar formulario de login
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    // Validar datos de entrada
-    if (empty($_POST['username']) || empty($_POST['password'])) {
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+
+    if (empty($username) || empty($password)) {
         $error = "Por favor ingrese nombre de usuario y contraseña.";
     } else {
-        $username = trim($_POST['username']);
-        $password = trim($_POST['password']);
-        
-        // Verificar credenciales
+        // Verificar credenciales (seguro si usar prepared statements)
         $resultado = verificarUsuario($username, $password);
         
         if ($resultado['exito']) {
-            // Iniciar sesión
             iniciarSesion($resultado['usuario']);
-            
-            // Redirigir al dashboard
-            header("Location: index.php");
-            exit;
+            $success = "¡Inicio de sesión exitoso! Redirigiendo...";
+            echo "<script>
+                setTimeout(function() {
+                    window.location.href = 'index.php';
+                }, 2000);
+            </script>";
         } else {
             $error = $resultado['mensaje'];
         }
@@ -45,85 +45,82 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <link href="assets/css/bootstrap.min.css" rel="stylesheet">
     <!-- Custom CSS -->
     <link href="assets/css/app.css" rel="stylesheet">
+    <!-- SweetAlert2 -->
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
     <!-- Icons -->
     <link href="assets/css/icons.css" rel="stylesheet">
 </head>
-<body class="bg-login">
-    <div class="wrapper">
-        <div class="section-authentication-login d-flex align-items-center justify-content-center">
-            <div class="container">
-                <div class="row">
-                    <div class="col-12 col-lg-10 mx-auto">
-                        <div class="card radius-15">
-                            <div class="row g-0">
-                                <div class="col-lg-6">
-                                    <div class="card-body p-5">
-                                        <div class="text-center">
-                                            <h3 class="mt-4 font-weight-bold">Bienvenido</h3>
-                                        </div>
-                                        
-                                        <?php if ($error): ?>
-                                        <div class="alert alert-danger" role="alert">
-                                            <?php echo htmlspecialchars($error); ?>
-                                        </div>
-                                        <?php endif; ?>
-                                        
-                                        <?php if ($success): ?>
-                                        <div class="alert alert-success" role="alert">
-                                            <?php echo htmlspecialchars($success); ?>
-                                        </div>
-                                        <?php endif; ?>
-                                        
-                                        <div class="form-body mt-4">
-                                            <form class="row g-3" method="POST" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
-                                                <div class="col-12">
-                                                    <label for="username" class="form-label">Nombre de Usuario</label>
-                                                    <input type="text" name="username" class="form-control" id="username" placeholder="Usuario" required>
-                                                </div>
-                                                <div class="col-12">
-                                                    <label for="password" class="form-label">Contraseña</label>
-                                                    <div class="input-group">
-                                                        <input type="password" name="password" class="form-control" id="password" placeholder="Contraseña" required>
-                                                        <span class="input-group-text"><i class="bx bx-hide"></i></span>
-                                                    </div>
-                                                </div>
-                                                <div class="col-12">
-                                                    <div class="d-grid">
-                                                        <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
-                                                    </div>
-                                                </div>
-                                                <div class="col-12 text-center">
-                                                    <p>¿No tienes una cuenta? <a href="registro.php">Registrarse</a></p>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-lg-6">
-                                    <img src="assets/images/login-images/login-cover.jpg" class="card-img login-img h-100" alt="...">
+<body class="bg-login d-flex align-items-center justify-content-center" style="height: 100vh;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow-lg p-4 rounded-4">
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <h3 class="fw-bold">Bienvenido de Nuevo</h3>
+                            <p class="text-muted">Por favor, inicia sesión para continuar</p>
+                        </div>
+                        <form method="POST" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Nombre de Usuario</label>
+                                <input type="text" name="username" id="username" class="form-control" placeholder="Tu usuario" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Contraseña</label>
+                                <div class="input-group">
+                                    <input type="password" name="password" id="password" class="form-control" placeholder="Contraseña" required>
+                                    <button type="button" class="btn btn-outline-secondary" id="togglePassword">
+                                        <i class="bx bx-hide"></i>
+                                    </button>
                                 </div>
                             </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+                            </div>
+                        </form>
+                        <div class="text-center mt-3">
+                            <p>¿No tienes cuenta? <a href="registro.php">Regístrate aquí</a></p>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    
+
     <!-- Bootstrap JS -->
     <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
     <script>
-    // Función para mostrar/ocultar contraseña
-    document.querySelector('.input-group-text').addEventListener('click', function() {
-        const passwordField = document.getElementById('password');
+    // Mostrar mensajes de error o éxito
+    <?php if ($error): ?>
+        Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: '<?php echo htmlspecialchars($error); ?>',
+            confirmButtonColor: '#d33'
+        });
+    <?php elseif ($success): ?>
+        Swal.fire({
+            icon: 'success',
+            title: '¡Éxito!',
+            text: '<?php echo htmlspecialchars($success); ?>',
+            timer: 2000,
+            showConfirmButton: false
+        });
+    <?php endif; ?>
+
+    // Mostrar/Ocultar contraseña
+    document.getElementById('togglePassword').addEventListener('click', function () {
+        const passwordInput = document.getElementById('password');
         const icon = this.querySelector('i');
-        
-        if (passwordField.type === 'password') {
-            passwordField.type = 'text';
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
             icon.classList.remove('bx-hide');
             icon.classList.add('bx-show');
         } else {
-            passwordField.type = 'password';
+            passwordInput.type = 'password';
             icon.classList.remove('bx-show');
             icon.classList.add('bx-hide');
         }

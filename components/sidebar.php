@@ -24,7 +24,7 @@
 						<div class="menu-title">Festival de Trios</div>
 					</a>
 					<ul>
-						<li> <a href="index.php"><i class="bx bx-right-arrow-alt"></i>Ver Formulario</a>
+						<li> <a href="trios_index.php"><i class="bx bx-right-arrow-alt"></i>Ver Formulario</a>
 						</li>
 						<li> <a href="trios_view_inscripciones.php"><i class="bx bx-right-arrow-alt"></i>Ver Inscripciones</a>
 						</li>
@@ -48,39 +48,27 @@
 					</ul>
 				</li>
 				
-				<li class="menu-label">Usuarios</li>
+				<li class="menu-label">ADMIN CP</li>
 				<li>
 					<a class="has-arrow" href="javascript:;">
 						<div class="parent-icon"><i class="bx bx-lock"></i>
 						</div>
-						<div class="menu-title">Authentication</div>
+						<div class="menu-title">Usuario</div>
 					</a>
 					<ul>
-						<li> <a href="authentication-signin.html" target="_blank"><i class="bx bx-right-arrow-alt"></i>Sign In</a>
+						<li> <a href="manage_users.php"><i class="bx bx-right-arrow-alt"></i>Administrar Cuentas</a>
 						</li>
-						<li> <a href="authentication-signup.html" target="_blank"><i class="bx bx-right-arrow-alt"></i>Sign Up</a>
-						</li>
-						<li> <a href="authentication-forgot-password.html" target="_blank"><i class="bx bx-right-arrow-alt"></i>Forgot Password</a>
-						</li>
-						<li> <a href="errors-404-error.html" target="_blank"><i class="bx bx-right-arrow-alt"></i>404 Error</a></li>
-						<li> <a href="error-blank-page.html" target="_blank"><i class="bx bx-right-arrow-alt"></i>Blank Page</a>
-						</li>
+					
 					</ul>
 				</li>
 				<li>
 					<a href="charts-chartjs.html">
 						<div class="parent-icon"><i class="bx bx-user-circle"></i>
 						</div>
-						<div class="menu-title">Charts</div>
+						<div class="menu-title">Configuracion</div>
 					</a>
 				</li>
-				<li>
-					<a href="table-datatable.html">
-						<div class="parent-icon"> <i class="bx bx-video-recording"></i>
-						</div>
-						<div class="menu-title">Tables</div>
-					</a>
-				</li>
+				
 			</ul>
 	
 		</div>

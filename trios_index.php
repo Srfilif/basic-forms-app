@@ -250,7 +250,7 @@
                         </div>
                     </div>
                     
-                    <form id="inscripcionForm" action="../api/process_form.php" method="POST" enctype="multipart/form-data">
+                    <form id="inscripcionForm" action="api/process_form.php" method="POST" enctype="multipart/form-data">
                         <!-- Paso 1: Información Personal -->
                         <div class="form-step active" id="step1">
                             <h4 class="step-title"><i class="fas fa-user me-2"></i>Información Personal</h4>

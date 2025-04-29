@@ -1,5 +1,5 @@
 <?php
-require_once '../includes/auth.php';
+require_once 'includes/auth.php';
 
 // Cerrar la sesión
 cerrarSesion();
